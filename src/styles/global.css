@@ -489,12 +489,17 @@ h3.mask {
   padding: 2.5rem var(--margin);
 }
 
+.ospec__plate > div {
+  width: 100%;
+  max-width: min(100%, 76svh);
+  aspect-ratio: 1;
+  overflow: clip;
+}
+
 .ospec__plate img {
   display: block;
   width: 100%;
-  max-width: min(100%, 76svh);
-  height: auto;
-  aspect-ratio: 1;
+  height: 100%;
   object-fit: cover;
 }
 
