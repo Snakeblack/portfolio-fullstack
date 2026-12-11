@@ -4,9 +4,11 @@
 <script>
   import { initSmoothAnchors } from "../utils/scrollUtils";
   import { initReveal } from "../utils/reveal";
+  import { initImagePreload } from "../utils/imagePreload";
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reveal = initReveal(document, motion.matches);
+  const preload = initImagePreload(document);
 
   // Si se pide movimiento reducido con la página abierta, lo que quede oculto se muestra ya.
   motion.addEventListener('change', () => {
@@ -18,7 +20,10 @@
   // Al saltar a un ancla, lo que haya en esa sección se muestra ya, sin esperar al scroll.
   function revealAnchorTarget(target?: HTMLElement | null) {
     const resolvedTarget = target ?? (window.location.hash ? document.querySelector<HTMLElement>(window.location.hash) : null);
-    if (resolvedTarget) reveal.showWithin(resolvedTarget);
+    if (resolvedTarget) {
+      preload.warmWithin(resolvedTarget);
+      reveal.showWithin(resolvedTarget);
+    }
   }
 
   window.addEventListener('hashchange', () => {

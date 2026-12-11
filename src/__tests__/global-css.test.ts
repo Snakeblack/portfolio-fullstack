@@ -61,4 +61,12 @@ describe('global.css', () => {
     expect(css).toMatch(/color-scheme:\s*dark/);
     expect(css).not.toMatch(/\.dark\b/);
   });
+
+  it('reserva la caja cuadrada de la lámina de Ospec antes de que cargue la imagen', () => {
+    const plateBox = css.match(/\.ospec__plate\s*>\s*div\s*\{([^}]*)\}/);
+    expect(plateBox).not.toBeNull();
+    expect(plateBox![1]).toMatch(/width:\s*100%/);
+    expect(plateBox![1]).toMatch(/aspect-ratio:\s*1/);
+    expect(plateBox![1]).toMatch(/overflow:\s*clip/);
+  });
 });

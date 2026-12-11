@@ -4,6 +4,8 @@
  * llega a ejecutarse, el contenido se ve.
  */
 
+import { warmImage } from './imagePreload';
+
 type Hidden = Record<string, string>;
 
 interface Part {
@@ -106,6 +108,12 @@ export function initReveal(root: ParentNode = document, reducedMotion = false): 
     if (!entry) return;
     pending.delete(piece);
     entry.observer.unobserve(piece);
+
+    // En Chromium, clip-path: inset(0% 0% 100% 0%) bloquea loading="lazy" hasta que acaba la
+    // animación: al abrir una pieza promovemos sus imágenes diferidas al instante.
+    if (delay !== null) {
+      piece.querySelectorAll<HTMLImageElement>('img').forEach(warmImage);
+    }
 
     for (const part of entry.kind.parts) {
       for (const node of part.of(piece)) {

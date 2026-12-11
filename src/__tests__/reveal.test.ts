@@ -8,9 +8,17 @@ class FakeNode {
   spans: FakeNode[] = [];
   images: FakeNode[] = [];
   inside: FakeNode[] = [];
+  loading?: string;
+  fetchPriority?: string;
+  decoded = 0;
 
   animate(frames: Keyframe[], options: KeyframeAnimationOptions) {
     this.animations.push({ frames, options });
+  }
+
+  decode() {
+    this.decoded += 1;
+    return Promise.resolve();
   }
 
   querySelectorAll(selector: string) {
@@ -123,6 +131,7 @@ describe('initReveal', () => {
 
   it('a shutter opens the frame and settles the image inside', () => {
     const { root, shutter } = page();
+    shutter.images[0].loading = 'lazy';
     initReveal(root);
 
     observerOf(shutter).enter(shutter);
@@ -130,6 +139,21 @@ describe('initReveal', () => {
     expect(shutter.animations[0].options).toMatchObject({ duration: 1100, delay: 0 });
     expect(shutter.images[0].animations[0].options).toMatchObject({ duration: 1500, delay: 0 });
     expect(shutter.images[0].style).toEqual({ transform: '' });
+    expect(shutter.images[0].loading).toBe('eager');
+    expect(shutter.images[0].decoded).toBe(1);
+  });
+
+  it('promotes lazy images inside a shutter even when revealed by an anchor jump', () => {
+    const { root, shutter } = page();
+    shutter.images[0].loading = 'lazy';
+    const reveal = initReveal(root);
+    const section = new FakeNode();
+    section.inside = [shutter];
+
+    reveal.showWithin(section as unknown as ParentNode);
+
+    expect(shutter.images[0].loading).toBe('eager');
+    expect(shutter.images[0].decoded).toBe(1);
   });
 
   it('what is already above the view is shown without animation; what is below stays hidden', () => {

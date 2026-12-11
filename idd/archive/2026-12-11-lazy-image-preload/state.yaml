@@ -1,0 +1,184 @@
+{
+  "schema": "idd-state/v1",
+  "change": "lazy-image-preload",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "es posible hacer que la carga de las imagenes de la sección de ospec-workflow y las otras, se carguen de forma diferida, pero que se carguen antes de verlas?, me explico, cuando entras a la web las imagenes no se ven, quiero que lo que se ve al principio no quede bloqueado por la descarga de imagenes, pero luego de forma lazy se carguen antes de verlas, porque ahora hay una carga de la imagen al verla y tarda un poco, la idea es hacerla de la manera correcta | la opcion 2",
+    "requested_at": "2026-12-11T14:57:20.252Z",
+    "kind": "bug",
+    "summary": "Evitar que las imágenes diferidas de Ospec, proyectos y sitios de clientes esperen a terminar la animación shutter para empezar a descargarse, precargándolas por proximidad e intención de ancla sin bloquear la carga inicial y reservando el espacio de la lámina de Ospec en móvil",
+    "acceptance": "En la home y páginas de proyecto las imágenes diferidas conservan loading='lazy' y fetchpriority='low' en el HTML, la lámina de Ospec mantiene su caja cuadrada antes de cargar sin colapsar a 0x0 en móvil, un IntersectionObserver con margen amplio (150%) tras load y los enlaces internos promueven las imágenes cercanas a eager con decode() respetando saveData, reveal.ts promueve las imágenes al revelar sin esperar a que acabe clip-path, y pnpm test:run pasa"
+  },
+  "facts": {
+    "basis": "El usuario eligió explícitamente la opción 2 (HTML lazy con fetchpriority=low, corrección de la caja móvil de Ospec y del bloqueo shutter/clip-path, IntersectionObserver con margen 150% tras load, precarga por intención en anclas con decode() y respeto a saveData), y los tests existentes fijan que la home mantiene loading=lazy y la portada de proyecto mantiene loading=eager con fetchpriority=high"
+  },
+  "plan": {
+    "paths": [
+      "src/__tests__/astro6-build.test.ts",
+      "src/__tests__/global-css.test.ts",
+      "src/__tests__/imagePreload.test.ts",
+      "src/__tests__/reveal.test.ts",
+      "src/components/CommonScripts.astro",
+      "src/components/OspecSection.astro",
+      "src/components/ProjectPage.astro",
+      "src/components/ProjectsSection.astro",
+      "src/styles/global.css",
+      "src/utils/imagePreload.ts",
+      "src/utils/reveal.ts"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "Todas las imágenes diferidas de la home y de los sitios en ProjectPage conservan loading='lazy' y decoding='async' en HTML y añaden fetchpriority='low' para no competir con fuentes, CSS ni primer pintado.",
+      "La caja .ospec__plate > div fija width: 100%, max-width: min(100%, 76svh), aspect-ratio: 1 y overflow: clip para evitar el colapso a 0x0 en móvil antes de cargar la imagen.",
+      "Un módulo dedicado src/utils/imagePreload.ts observa los contenedores de imágenes diferidas con rootMargin 150% tras el evento load, y escucha intención sobre anclas internas (mouseenter, focus, touchstart, click), promoviendo cada imagen a loading='eager' con fetchPriority='low' y llamando a decode().",
+      "Con navigator.connection.saveData activo se omite la precarga especulativa por proximidad y hover, manteniendo el calentamiento explícito al hacer click en un ancla y al revelar en reveal.ts.",
+      "Al revelar una pieza en src/utils/reveal.ts se promueven inmediatamente las imágenes con loading='lazy' de su interior para que la animación clip-path del obturador nunca bloquee el inicio de la descarga en Chromium.",
+      "Prior decision (memory): Optimización de rendimiento del portfolio: sin GSAP, imágenes AVIF, serpiente con tablas -> idd/archive/2026-11-12-perf-optimization/change.md: current"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 20
+    },
+    {
+      "id": "bug-fix",
+      "reason": "the intent is a bug fix",
+      "source": "declaration",
+      "recorded_turn": 20
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 20
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    },
+    {
+      "id": "repro-test",
+      "signal": "bug-fix",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-3"
+      ]
+    }
+  ],
+  "gates": [],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "repro-run-pair",
+      "obligation": "repro-test",
+      "recorded_at": "2026-12-11T14:59:13.614Z",
+      "detail": {
+        "red": "run-1",
+        "green": "run-2",
+        "counterproof": [
+          "run-3",
+          "run-4"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-11T14:59:48.004Z",
+      "detail": {
+        "tree": "sha256:f6c4b67a2a2df019ef5677d267aa2d8bdb91f0f0645c1c648c5f07bd4c74ba76",
+        "runs": [
+          "run-5"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-11T15:00:20.562Z"
+    }
+  ],
+  "base": "9a5ba676d795de039642ace07faa4541a601e259",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "repro-test",
+      "command": "pnpm vitest run src/__tests__/reveal.test.ts src/__tests__/global-css.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:dbf116795f0cae73ae573814353771f9065aa622cf69e54d228773e8b8fed728",
+      "tree": "sha256:4f1a39718b9d4ef11f4bc5d0f713c8e3ea049ec35331cbc5c3352787fb71fa7f",
+      "recorded_at": "2026-12-11T14:57:55.828Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "repro-test",
+      "command": "pnpm vitest run src/__tests__/reveal.test.ts src/__tests__/global-css.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:6c1562ac8f135513c5806fa478ff14a9a23c4b796c9db1314334bb6a95658274",
+      "tree": "sha256:d8fa591d3ee4c2927ce351281fb1b72ac25e877eeb92b8e0e787a50e685d491e",
+      "recorded_at": "2026-12-11T14:59:13.614Z",
+      "counterproof": [
+        "run-3",
+        "run-4"
+      ]
+    },
+    {
+      "id": "run-3",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "9a5ba676d795de039642ace07faa4541a601e259",
+      "mount": "sha256:cc350463e7ac42e9b357d8c832678a6e81dbe2e45a1e32eb676e5e57ca4bd73d",
+      "command": "pnpm vitest run src/__tests__/reveal.test.ts src/__tests__/global-css.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:2ba4a00ce763625f8620e6749275ae8680e632f72780559b9c065f654fbeabb5",
+      "tree": "sha256:d8fa591d3ee4c2927ce351281fb1b72ac25e877eeb92b8e0e787a50e685d491e",
+      "recorded_at": "2026-12-11T14:59:13.614Z"
+    },
+    {
+      "id": "run-4",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "9a5ba676d795de039642ace07faa4541a601e259",
+      "mount": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "control": true,
+      "command": "pnpm vitest run src/__tests__/reveal.test.ts src/__tests__/global-css.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:e8efc0586bbafc37b687955ff0da841dc1594425588ed509a30b2fd7413341a2",
+      "tree": "sha256:d8fa591d3ee4c2927ce351281fb1b72ac25e877eeb92b8e0e787a50e685d491e",
+      "recorded_at": "2026-12-11T14:59:13.614Z"
+    },
+    {
+      "id": "run-5",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test:run",
+      "exit_code": 0,
+      "output_sha256": "sha256:e4bda4c1fa0da3666c08cdcbe1602d3371a7bb21646d557e7f79d3c4544ceb30",
+      "tree": "sha256:f6c4b67a2a2df019ef5677d267aa2d8bdb91f0f0645c1c648c5f07bd4c74ba76",
+      "recorded_at": "2026-12-11T14:59:48.004Z"
+    }
+  ],
+  "closed_at": "2026-12-11T15:00:20.562Z"
+}

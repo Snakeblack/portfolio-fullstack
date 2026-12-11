@@ -52,6 +52,7 @@ for (let r = 0, cursor = 0; cursor < projects.length; r++) {
                 alt={`${isCover(project.screenshot) ? t.coverAlt : t.screenshotAlt} ${localizedName(project.name, currentLocale)}`}
                 loading="lazy"
                 decoding="async"
+                fetchpriority="low"
               />
             </div>
             <div class="tile__caption">
