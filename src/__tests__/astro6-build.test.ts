@@ -287,13 +287,22 @@ describe('Astro 6 build', () => {
       }
     });
 
-    it('en la home las imágenes esperan a acercarse a la vista; la portada de un proyecto se pide ya', () => {
+    it('en la home las imágenes esperan a acercarse a la vista con prioridad baja; la portada de un proyecto se pide ya', () => {
       for (const html of [es, en]) {
-        for (const image of html.match(/<img[^>]*>/g) ?? []) expect(image).toContain('loading="lazy"');
+        for (const image of html.match(/<img[^>]*>/g) ?? []) {
+          expect(image).toContain('loading="lazy"');
+          expect(image).toContain('fetchpriority="low"');
+        }
       }
-      const cover = readFileSync(resolve(DIST_DIR, 'proyectos/retama/index.html'), 'utf-8').match(/<img[^>]*>/)?.[0] ?? '';
+      const landings = readFileSync(resolve(DIST_DIR, 'proyectos/landings/index.html'), 'utf-8');
+      const [cover, ...sites] = landings.match(/<img[^>]*>/g) ?? [];
       expect(cover).toContain('fetchpriority="high"');
       expect(cover).toContain('loading="eager"');
+      expect(sites.length).toBeGreaterThanOrEqual(2);
+      for (const site of sites) {
+        expect(site).toContain('loading="lazy"');
+        expect(site).toContain('fetchpriority="low"');
+      }
     });
 
     it('la imagen de cada proyecto en los datos estructurados existe en la compilación', () => {
